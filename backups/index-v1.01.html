@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FDP">
+<meta name="theme-color" content="#1c3f6e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>מחשבון FDP</title>
+<style>
+:root{
+  --bg:#0e1726; --card:#182337; --card2:#1f2d45; --line:#2c3d5a;
+  --txt:#eaf0fa; --dim:#9fb0cb; --accent:#4d9bff; --ok:#31c48d;
+  --warn:#f0a500; --bad:#f05252;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#eef2f8; --card:#fff; --card2:#f4f7fc; --line:#d5dfec;
+         --txt:#12233d; --dim:#5b7096; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0; background:var(--bg); color:var(--txt);
+  font-family:-apple-system,"SF Hebrew","Heebo",system-ui,sans-serif;
+  padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 28px);
+  -webkit-text-size-adjust:100%;
+}
+header{
+  text-align:center; padding:18px 0 12px;
+}
+header h1{ margin:0; font-size:22px; letter-spacing:.5px }
+header .sub{ color:var(--dim); font-size:12px; margin-top:4px }
+.badge{
+  display:inline-block; margin-top:8px; padding:5px 11px; border-radius:999px;
+  font-size:11.5px; font-weight:600; background:var(--card2);
+  border:1px solid var(--line); color:var(--dim);
+}
+.badge.ready{ background:rgba(49,196,141,.15); border-color:var(--ok); color:var(--ok) }
+.badge.pending{ background:rgba(240,165,0,.15); border-color:var(--warn); color:var(--warn) }
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:16px;
+  padding:14px; margin-bottom:12px;
+}
+.q{ margin-bottom:16px }
+.q:last-child{ margin-bottom:0 }
+.q > label{ display:block; font-size:14px; font-weight:600; margin-bottom:8px }
+.q .hint{ font-size:11.5px; color:var(--dim); font-weight:400; margin-top:3px }
+input[type=datetime-local]{
+  width:100%; padding:13px; font-size:17px; border-radius:12px;
+  border:1px solid var(--line); background:var(--card2); color:var(--txt);
+  font-family:inherit; text-align:center;
+  direction:ltr; /* שעות ותאריכים תמיד משמאל לימין — למניעת היפוך ספרות */
+}
+.seg{ display:grid; grid-template-columns:repeat(2,1fr); gap:6px }
+.seg[data-name="segs"]{ grid-template-columns:repeat(5,1fr) }
+.seg[data-name="cls"]{ grid-template-columns:repeat(3,1fr) }
+.seg[data-name="ext"]{ grid-template-columns:repeat(5,1fr) }
+.seg button{
+  padding:12px 4px; font-size:15px; font-weight:600;
+  border-radius:12px; border:1px solid var(--line); background:var(--card2);
+  color:var(--txt); font-family:inherit; cursor:pointer; transition:.12s;
+}
+.seg button[aria-pressed="true"]{
+  background:var(--accent); border-color:var(--accent); color:#fff;
+}
+.hidden{ display:none }
+#result{ padding:0; overflow:hidden }
+.rhead{ background:var(--accent); color:#fff; padding:12px 14px; text-align:center }
+.rhead .big{ font-size:32px; font-weight:700; line-height:1.15; direction:ltr }
+.rhead .lbl.ltr{ direction:ltr }
+.rhead .lbl{ font-size:12.5px; opacity:.9 }
+.rows{ padding:6px 14px 14px }
+.row{
+  display:flex; justify-content:space-between; align-items:baseline;
+  padding:10px 0; border-bottom:1px solid var(--line); gap:10px;
+}
+.row:last-child{ border-bottom:0 }
+.row .k{ font-size:13.5px; color:var(--dim) }
+.row .v{
+  font-size:17px; font-weight:600; font-variant-numeric:tabular-nums;
+  direction:ltr; white-space:nowrap;
+}
+.row .v.mono{ font-size:19px }
+.notes{ padding:0 14px 14px }
+.note{
+  font-size:12.5px; line-height:1.5; padding:9px 11px; border-radius:10px;
+  background:var(--card2); border-right:3px solid var(--dim); margin-top:8px; color:var(--dim);
+}
+.note.warn{ border-right-color:var(--warn); color:var(--txt) }
+.note.bad{ border-right-color:var(--bad); color:var(--txt) }
+footer{ text-align:center; font-size:11px; color:var(--dim); line-height:1.7; margin-top:16px }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>מחשבון FDP</h1>
+  <div class="sub">FAR 117 · FTL2018 · Quick Reference</div>
+  <div id="offline-badge" class="badge">בודק מצב offline…</div>
+</header>
+
+<div class="card">
+  <div class="q">
+    <label>שעת התייצבות (Report)
+      <div class="hint">אם אינך מאוקלם — הזן את השעה המקומית בתיאטרון שאליו אתה מאוקלם</div>
+    </label>
+    <input type="datetime-local" id="report">
+  </div>
+
+  <div class="q">
+    <label>מאוקלם? (Acclimated)
+      <div class="hint">72 שעות בתיאטרון, או 36 שעות רצופות פנויות מתעסוקה</div>
+    </label>
+    <div class="seg" data-name="accl">
+      <button data-v="1">כן</button>
+      <button data-v="0">לא</button>
+    </div>
+  </div>
+
+  <div class="q">
+    <label>סוג הצוות</label>
+    <div class="seg" data-name="mode">
+      <button data-v="un">לא מוגבר · 2 טייסים</button>
+      <button data-v="aug">מוגבר · 3-4 טייסים</button>
+    </div>
+  </div>
+
+  <div class="q" id="q-seg">
+    <label>מספר סקטורים (Flight Segments)
+      <div class="hint">Deadhead אינו נספר כסקטור</div>
+    </label>
+    <div class="seg" data-name="segs">
+      <button data-v="0">1-2</button>
+      <button data-v="1">3</button>
+      <button data-v="2">4</button>
+      <button data-v="3">5</button>
+      <button data-v="4">6</button>
+    </div>
+  </div>
+
+  <div class="q hidden" id="q-pilots">
+    <label>מספר טייסים</label>
+    <div class="seg" data-name="pilots">
+      <button data-v="3">3</button>
+      <button data-v="4">4</button>
+    </div>
+  </div>
+
+  <div class="q hidden" id="q-class">
+    <label>מתקן המנוחה (Rest Facility)
+      <div class="hint">Class 1 = מיטה שטוחה · Class 2 = מושב שכיבה · Class 3 = מושב נוטה</div>
+    </label>
+    <div class="seg" data-name="cls">
+      <button data-v="1">Class 1</button>
+      <button data-v="2">Class 2</button>
+      <button data-v="3">Class 3</button>
+    </div>
+  </div>
+
+  <div class="q">
+    <label>כוננות (Reserve)</label>
+    <div class="seg" data-name="rap">
+      <button data-v="0">לא בכוננות</button>
+      <button data-v="1">Short-call · RAP</button>
+    </div>
+  </div>
+
+  <div class="q">
+    <label>הארכה בהסכמת PIC ו-FOO
+      <div class="hint">רק בנסיבות בלתי צפויות · מעל 30 דקות רק פעם אחת בין מנוחות של 30 שעות</div>
+    </label>
+    <div class="seg" data-name="ext">
+      <button data-v="0">ללא</button>
+      <button data-v="0.5">30ד'</button>
+      <button data-v="1">1:00</button>
+      <button data-v="1.5">1:30</button>
+      <button data-v="2">2:00</button>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="result"></div>
+
+<footer>
+  גרסה 1.01 · הנתונים על פי FAR 117 Quick Reference · FTL2018<br>
+  כלי עזר בלבד — האחריות על עמידה במגבלות היא של הצוות והחברה
+</footer>
+
+<script>
+/* ---------- טבלאות מתוך FAR 117 Quick Reference (FTL2018) ---------- */
+
+// TABLE A — מקסימום שעות טיסה ב-FDP יחיד, לפי מספר טייסים
+const TABLE_A = [
+  { from:0,    to:299,  v:{2:8, 3:13, 4:17} },   // 00:00-04:59
+  { from:300,  to:1199, v:{2:9, 3:13, 4:17} },   // 05:00-19:59
+  { from:1200, to:1439, v:{2:8, 3:13, 4:17} }    // 20:00-23:59
+];
+
+// TABLE B — לא מוגבר. עמודות: 1-2 / 3 / 4 / 5 / 6 סקטורים
+const TABLE_B = [
+  { from:0,    to:239,  v:[9, 9, 9, 9, 9]      },  // 00:00-03:59
+  { from:240,  to:299,  v:[10,10,10,10,10]     },  // 04:00-04:59
+  { from:300,  to:359,  v:[12,12,12,12,12]     },  // 05:00-05:59
+  { from:360,  to:419,  v:[13,13,13,13,12]     },  // 06:00-06:59
+  { from:420,  to:719,  v:[14,14,14,14,13]     },  // 07:00-11:59
+  { from:720,  to:779,  v:[13,13,13,13,13]     },  // 12:00-12:59
+  { from:780,  to:1019, v:[12,12,12,12,12]     },  // 13:00-16:59
+  { from:1020, to:1319, v:[12,12,12,12,11]     },  // 17:00-21:59
+  { from:1320, to:1379, v:[11,11,11,11,10]     },  // 22:00-22:59
+  { from:1380, to:1439, v:[10,10,10,10,10]     }   // 23:00-23:59
+];
+
+// TABLE C — מוגבר. מפתח: class_pilots
+const TABLE_C = [
+  { from:0,    to:359,  v:{ "1_3":15, "1_4":17,   "2_3":14,   "2_4":15.5, "3_3":13, "3_4":13.5 } }, // 00:00-05:59
+  { from:360,  to:419,  v:{ "1_3":16, "1_4":18.5, "2_3":15,   "2_4":16.5, "3_3":14, "3_4":14.5 } }, // 06:00-06:59
+  { from:420,  to:779,  v:{ "1_3":17, "1_4":19,   "2_3":16.5, "2_4":18,   "3_3":15, "3_4":15.5 } }, // 07:00-12:59
+  { from:780,  to:1019, v:{ "1_3":16, "1_4":18.5, "2_3":15,   "2_4":16.5, "3_3":14, "3_4":14.5 } }, // 13:00-16:59
+  { from:1020, to:1439, v:{ "1_3":15, "1_4":17,   "2_3":14,   "2_4":15.5, "3_3":13, "3_4":13.5 } }  // 17:00-23:59
+];
+
+const lookup = (tbl, mins) => tbl.find(r => mins >= r.from && mins <= r.to).v;
+
+/* ---------- מצב ---------- */
+
+const state = { accl:"1", mode:"un", segs:"0", pilots:"3", cls:"1", rap:"0", ext:"0" };
+
+document.querySelectorAll('.seg').forEach(group => {
+  const name = group.dataset.name;
+  group.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state[name] = btn.dataset.v;
+      paintGroup(group, name);
+      if (name === 'mode') toggleMode();
+      calc();
+    });
+  });
+  paintGroup(group, name);
+});
+
+function paintGroup(group, name){
+  group.querySelectorAll('button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.v === state[name])));
+}
+
+function toggleMode(){
+  const aug = state.mode === 'aug';
+  document.getElementById('q-seg').classList.toggle('hidden', aug);
+  document.getElementById('q-pilots').classList.toggle('hidden', !aug);
+  document.getElementById('q-class').classList.toggle('hidden', !aug);
+}
+
+const reportEl = document.getElementById('report');
+reportEl.addEventListener('change', calc);
+reportEl.addEventListener('input', calc);
+
+// ברירת מחדל: השעה העגולה הקרובה
+(function initTime(){
+  const d = new Date();
+  d.setMinutes(0, 0, 0);
+  const p = n => String(n).padStart(2,'0');
+  reportEl.value = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+})();
+
+/* ---------- חישוב ---------- */
+
+const fmtHours = h => {
+  const m = Math.round(h * 60);
+  return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+};
+
+const fmtWhen = (base, addHours) => {
+  const d = new Date(base.getTime() + addHours * 3600000);
+  const p = n => String(n).padStart(2,'0');
+  const sameDay = d.toDateString() === base.toDateString();
+  // כיוון LTR מאולץ ובלי תווים עבריים — השעה תמיד נקראת שמאל-לימין, בלי היפוך ספרות
+  return `${p(d.getHours())}:${p(d.getMinutes())}` +
+    (sameDay ? '' : ` · ${p(d.getDate())}/${p(d.getMonth()+1)}`);
+};
+
+function calc(){
+  const box = document.getElementById('result');
+  if (!reportEl.value){ box.innerHTML = ''; return; }
+
+  const report = new Date(reportEl.value);
+  if (isNaN(report)){ box.innerHTML = ''; return; }
+
+  const mins = report.getHours() * 60 + report.getMinutes();
+  const aug = state.mode === 'aug';
+  const accl = state.accl === '1';
+  const pilots = aug ? Number(state.pilots) : 2;
+  const notes = [];
+
+  // 1. ערך בסיס מהטבלה
+  let base, tableName;
+  if (aug){
+    base = lookup(TABLE_C, mins)[`${state.cls}_${state.pilots}`];
+    tableName = `Table C · Class ${state.cls} · ${pilots} טייסים`;
+  } else {
+    base = lookup(TABLE_B, mins)[Number(state.segs)];
+    tableName = `Table B · ${['1-2','3','4','5','6'][Number(state.segs)]} סקטורים`;
+  }
+
+  // 2. לא מאוקלם — הפחתת 30 דקות מהטבלאות
+  let fdp = base;
+  if (!accl){
+    fdp -= 0.5;
+    notes.push(['warn', 'אינך מאוקלם — הופחתו 30 דקות ממגבלות הטבלאות. ודא ששעת ההתייצבות הוזנה בשעון המקומי של התיאטרון שאליו אתה מאוקלם.']);
+  }
+
+  // 3. Short-call reserve (RAP)
+  const rap = state.rap === '1';
+  if (rap){
+    fdp = aug ? fdp + 4 : Math.min(16, fdp + 4);
+    notes.push(['warn', `Short-call reserve: מגבלת ה-FDP היא ${aug ? 'Table C + 4 שעות' : 'הנמוך מבין 16 שעות או Table B + 4 שעות'}. המגבלה נמדדת מתחילת ה-RAP. מקסימום זמן ב-RAP: 14 שעות.`]);
+  }
+
+  // 4. הארכה בהסכמת PIC ו-FOO
+  const ext = Number(state.ext);
+  const fdpExt = fdp + ext;
+
+  // 5. Table A — מגבלת שעות טיסה
+  const maxFlight = lookup(TABLE_A, mins)[pilots] - (accl ? 0 : 0.5);
+
+  // הערות כלליות
+  if (aug) notes.push(['warn', 'מבצע מוגבר מוגבל ל-3 סקטורי טיסה לכל היותר.']);
+  if (mins >= 120 && mins < 360)
+    notes.push(['bad', 'ההתייצבות נופלת בתוך ה-WOCL (02:00-05:59).']);
+  if (ext > 0.5)
+    notes.push(['warn', 'הארכה מעל 30 דקות מותרת פעם אחת בלבד בין מנוחות של 30 שעות, ומחייבת דיווח לרת"א תוך 10 ימים.']);
+  notes.push(['', 'סיום התעסוקה (Duty) הוא 15 דקות אחרי סיום ה-FDP (Post-flight duty).']);
+  notes.push(['', 'אין להמריא אם המגבלות המצטברות ייחרגו: 60 ש\' FDP ב-168 ש\' · 190 ש\' FDP ב-672 ש\' · 100 ש\' טיסה ב-672 ש\' · 1000 ש\' טיסה ב-365 יום.']);
+
+  const rows = [
+    ['מגבלת FDP', fmtHours(fdp), tableName],
+    ...(ext > 0 ? [['מגבלת FDP כולל הארכה', fmtHours(fdpExt), `הארכה של ${fmtHours(ext)}`]] : []),
+    ['מקסימום שעות טיסה', fmtHours(maxFlight), `Table A · ${pilots} טייסים`],
+    ['סיום FDP מקסימלי', fmtWhen(report, fdpExt), 'On Blocks של הטיסה האחרונה'],
+    ['סיום התעסוקה (Duty)', fmtWhen(report, fdpExt + 0.25), 'כולל 15 דקות Post-flight']
+  ];
+
+  box.innerHTML = `
+    <div class="rhead">
+      <div class="lbl">שעת סיום התעסוקה המאוחרת ביותר</div>
+      <div class="big">${fmtWhen(report, fdpExt + 0.25)}</div>
+      <div class="lbl">FDP מקסימלי · <span class="ltr" style="display:inline-block;direction:ltr">${fmtHours(fdpExt)}</span></div>
+    </div>
+    <div class="rows">
+      ${rows.map(([k,v,sub]) => `
+        <div class="row">
+          <div>
+            <div class="k">${k}</div>
+            ${sub ? `<div class="k" style="font-size:11px;opacity:.75">${sub}</div>` : ''}
+          </div>
+          <div class="v mono">${v}</div>
+        </div>`).join('')}
+    </div>
+    <div class="notes">
+      ${notes.map(([cls,t]) => `<div class="note ${cls}">${t}</div>`).join('')}
+    </div>`;
+}
+
+toggleMode();
+calc();
+
+/* ---------- חיווי מוכנות ל-offline ---------- */
+// מציג אם האפליקציה כבר נשמרה במכשיר ותעבוד בלי רשת (למשל במצב טיסה).
+
+const badge = document.getElementById('offline-badge');
+
+function setBadge(cls, txt){
+  badge.className = 'badge ' + cls;
+  badge.textContent = txt;
+}
+
+async function checkOffline(){
+  if (location.protocol === 'file:')
+    return setBadge('pending', 'הרצה מקומית — offline ייבדק אחרי העלאה ל-HTTPS');
+
+  if (!('serviceWorker' in navigator))
+    return setBadge('pending', 'הדפדפן אינו תומך ב-offline — פתח בספארי');
+
+  try {
+    const reg = await navigator.serviceWorker.register('service-worker.js');
+    // מוכן רק כשה-worker פעיל וגם הקבצים כבר במטמון
+    const cached = await caches.has(CACHE_NAME);
+    if (reg.active && cached)
+      setBadge('ready', '✓ מוכן לעבודה offline — אפשר לעבור למצב טיסה');
+    else
+      setBadge('pending', 'שומר קבצים… השאר מחובר לרשת עוד רגע');
+  } catch (e) {
+    setBadge('pending', 'שמירה ל-offline נכשלה — נדרש HTTPS וספארי');
+  }
+}
+
+const CACHE_NAME = 'fdp-v1.01';
+
+if (navigator.serviceWorker)
+  navigator.serviceWorker.addEventListener('controllerchange', checkOffline);
+
+checkOffline();
+// בדיקה חוזרת אחרי שה-worker הספיק לסיים את ההתקנה
+setTimeout(checkOffline, 2500);
+</script>
+</body>
+</html>
