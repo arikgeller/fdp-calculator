@@ -3,7 +3,7 @@
 
 // חשוב: שם המטמון חייב להיות זהה ל-CACHE_NAME שב-index.html,
 // אחרת חיווי המוכנות ל-offline יציג "שומר קבצים…" לנצח.
-const CACHE = 'fdp-v1.02';
+const CACHE = 'fdp-v1.03';
 
 const ASSETS = [
   './',
@@ -29,14 +29,40 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Cache-first: מהיר, ועובד גם בלי רשת (בטיסה).
+// אסטרטגיה כפולה:
+//
+// דף ה-HTML — network-first. כשיש רשת מקבלים תמיד את הגרסה העדכנית, וכשאין
+// נופלים למטמון. בלי זה, עדכון גרסה לא היה מגיע למכשיר עד סגירה ופתיחה כפולה.
+//
+// שאר הקבצים (אייקונים, manifest) — cache-first, כי הם לא משתנים ומהירות עדיפה.
+//
+// בשני המקרים האפליקציה עובדת offline במלואה.
+
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+
+  const isDocument =
+    e.request.mode === 'navigate' ||
+    e.request.destination === 'document';
+
+  if (isDocument) {
+    e.respondWith(
+      fetch(e.request)
+        .then(res => {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match('./index.html').then(hit => hit || caches.match('./')))
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }))
   );
 });
