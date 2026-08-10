@@ -345,21 +345,21 @@ function calc(){
     notes.push(['bad', 'ההתייצבות נופלת בתוך ה-WOCL (02:00-05:59).']);
   if (ext > 0.5)
     notes.push(['warn', 'הארכה מעל 30 דקות מותרת פעם אחת בלבד בין מנוחות של 30 שעות, ומחייבת דיווח לרת"א תוך 10 ימים.']);
-  notes.push(['', 'סיום התעסוקה (Duty) הוא 15 דקות אחרי סיום ה-FDP (Post-flight duty).']);
+  notes.push(['', 'ה-FDP מסתיים ב-On Blocks. 15 הדקות של ה-Post-flight duty מתווספות לתעסוקה (Duty) בלבד ואינן נספרות ב-FDP.']);
   notes.push(['', 'אין להמריא אם המגבלות המצטברות ייחרגו: 60 ש\' FDP ב-168 ש\' · 190 ש\' FDP ב-672 ש\' · 100 ש\' טיסה ב-672 ש\' · 1000 ש\' טיסה ב-365 יום.']);
 
   const rows = [
     ['מגבלת FDP', fmtHours(fdp), tableName],
     ...(ext > 0 ? [['מגבלת FDP כולל הארכה', fmtHours(fdpExt), `הארכה של ${fmtHours(ext)}`]] : []),
     ['מקסימום שעות טיסה', fmtHours(maxFlight), `Table A · ${pilots} טייסים`],
-    ['סיום FDP מקסימלי', fmtWhen(report, fdpExt), 'On Blocks של הטיסה האחרונה'],
-    ['סיום התעסוקה (Duty)', fmtWhen(report, fdpExt + 0.25), 'כולל 15 דקות Post-flight']
+    ['סיום FDP מקסימלי', fmtWhen(report, fdpExt), 'On Blocks של הטיסה האחרונה — זו המגבלה'],
+    ['סיום התעסוקה (Duty)', fmtWhen(report, fdpExt + 0.25), 'FDP + 15 דקות Post-flight — אינו חלק מה-FDP']
   ];
 
   box.innerHTML = `
     <div class="rhead">
-      <div class="lbl">שעת סיום התעסוקה המאוחרת ביותר</div>
-      <div class="big">${fmtWhen(report, fdpExt + 0.25)}</div>
+      <div class="lbl">סיום FDP מקסימלי · On Blocks</div>
+      <div class="big">${fmtWhen(report, fdpExt)}</div>
       <div class="lbl">FDP מקסימלי · <span class="ltr" style="display:inline-block;direction:ltr">${fmtHours(fdpExt)}</span></div>
     </div>
     <div class="rows">
@@ -411,7 +411,7 @@ async function checkOffline(){
 }
 
 // גרסה אחת, מקום אחד. חייבת להיות זהה ל-CACHE שב-service-worker.js.
-const APP_VERSION = '1.03';
+const APP_VERSION = '1.04';
 const CACHE_NAME = 'fdp-v' + APP_VERSION;
 document.getElementById('ver').textContent = APP_VERSION;
 

@@ -3,7 +3,7 @@
 
 // חשוב: שם המטמון חייב להיות זהה ל-CACHE_NAME שב-index.html,
 // אחרת חיווי המוכנות ל-offline יציג "שומר קבצים…" לנצח.
-const CACHE = 'fdp-v1.03';
+const CACHE = 'fdp-v1.04';
 
 const ASSETS = [
   './',
